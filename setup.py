@@ -48,7 +48,6 @@ PSYCOPG_VERSION = '2.9.13'
 classifiers = """\
 Development Status :: 5 - Production/Stable
 Intended Audience :: Developers
-License :: OSI Approved :: GNU Library or Lesser General Public License (LGPL)
 Programming Language :: Python
 Programming Language :: Python :: 3
 Programming Language :: Python :: 3.10
@@ -522,7 +521,7 @@ setup(name="psycopg2",
       maintainer="Daniele Varrazzo",
       maintainer_email="daniele.varrazzo@gmail.com",
       url="https://psycopg.org/",
-      license="LGPL with exceptions",
+      license_expression="LGPL-3.0-or-later",
       platforms=["any"],
       python_requires='>= 3.10',
       description=readme.split("\n")[0],
