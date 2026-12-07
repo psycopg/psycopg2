@@ -168,6 +168,15 @@ class TestQuotedIdentifier(ConnectingTestCase):
         self.assertEqual(quote_ident('blah-blah', self.conn), '"blah-blah"')
         self.assertEqual(quote_ident('quote"inside', self.conn), '"quote""inside"')
 
+    def test_identifier_null_terminator(self):
+        try:
+            quote_ident('abcd\x01\x00cdefg', self.conn)
+        except ValueError as e:
+            self.assertEqual(str(e),
+                'An SQL identifier cannot contain NUL (0x00) characters.')
+        else:
+            self.fail("ValueError not raised")
+
     @testutils.skip_before_postgres(8, 0)
     def test_unicode_ident(self):
         snowman = "\u2603"

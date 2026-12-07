@@ -1,3 +1,13 @@
+Future releases
+---------------
+
+What's new in psycopg 2.9.14 (unreleased)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- Raise `!ValueError` instead of quoting a truncated identifier if the
+  identifier contains a NUL character.
+
+
 Current release
 ---------------
 
