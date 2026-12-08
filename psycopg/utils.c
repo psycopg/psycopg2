@@ -112,7 +112,16 @@ psyco_escape_identifier(connectionObject *conn, const char *str, Py_ssize_t len)
         goto exit;
     }
 
-    if (len < 0) { len = strlen(str); }
+    if (len < 0) {
+        len = strlen(str);
+    }
+    else if (memchr(str, '\0', (size_t)len)) {
+        /* PQescapeIdentifier() stops at the first NUL and reports no error,
+         * so it would return a truncated identifier. */
+        PyErr_SetString(PyExc_ValueError,
+            "An SQL identifier cannot contain NUL (0x00) characters.");
+        goto exit;
+    }
 
     rv = PQescapeIdentifier(conn->pgconn, str, len);
     if (!rv) {

@@ -1064,7 +1064,7 @@ curs_callproc(cursorObject *self, PyObject *args)
             if (!(cpname = Bytes_AsString(pname))) { goto exit; }
 
             if (!(scpnames[i] = psyco_escape_identifier(
-                    self->conn, cpname, -1))) {
+                    self->conn, cpname, Bytes_GET_SIZE(pname)))) {
                 Py_CLEAR(pname);
                 goto exit;
             }
