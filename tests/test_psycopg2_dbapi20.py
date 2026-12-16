@@ -78,6 +78,90 @@ class Psycopg2TPCTests(dbapi20_tpc.TwoPhaseCommitTests, unittest.TestCase):
         return psycopg2.connect(dsn=dsn)
 
 
+class DatabaseAPI20NextsetTests(unittest.TestCase):
+    def test_nextset_without_cursor_nextset(self):
+        class DummyCursor:
+            pass
+
+        class DummyConnection:
+            def __init__(self):
+                self.closed = False
+
+            def cursor(self):
+                return DummyCursor()
+
+            def close(self):
+                self.closed = True
+
+        conn = DummyConnection()
+
+        class DummyDriver:
+            @staticmethod
+            def connect():
+                return conn
+
+        class DummySuite(dbapi20.DatabaseAPI20Test):
+            driver = DummyDriver
+
+        DummySuite('test_nextset').test_nextset()
+        self.assertTrue(conn.closed)
+
+    def test_nextset_with_cursor_nextset(self):
+        events = []
+
+        class DummyCursor:
+            def __init__(self):
+                self._sets = 0
+
+            def execute(self, sql):
+                events.append(('execute', sql))
+
+            def callproc(self, proc):
+                events.append(('callproc', proc))
+
+            def fetchone(self):
+                return (len(dbapi20.DatabaseAPI20Test.samples),)
+
+            def nextset(self):
+                self._sets += 1
+                return True if self._sets == 1 else None
+
+            def fetchall(self):
+                return [(s,) for s in dbapi20.DatabaseAPI20Test.samples]
+
+        class DummyConnection:
+            def __init__(self):
+                self.closed = False
+
+            def cursor(self):
+                return DummyCursor()
+
+            def close(self):
+                self.closed = True
+
+        conn = DummyConnection()
+
+        class DummyDriver:
+            @staticmethod
+            def connect():
+                return conn
+
+        class DummySuite(dbapi20.DatabaseAPI20Test):
+            driver = DummyDriver
+
+            def help_nextset_setUp(self, cur):
+                events.append('setup')
+
+            def help_nextset_tearDown(self, cur):
+                events.append('teardown')
+
+        DummySuite('test_nextset').test_nextset()
+        self.assertIn('setup', events)
+        self.assertIn(('callproc', 'deleteme'), events)
+        self.assertIn('teardown', events)
+        self.assertTrue(conn.closed)
+
+
 def test_suite():
     return unittest.TestLoader().loadTestsFromName(__name__)
 
