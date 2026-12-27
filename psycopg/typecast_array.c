@@ -123,6 +123,12 @@ typecast_array_tokenize(const char *str, Py_ssize_t strlength,
         }
     }
 
+    /* the closing quote is removed below, so it must be there */
+    if (q&1) {
+        PyErr_SetString(DataError, "malformed array: unterminated quote");
+        return ASCAN_ERROR;
+    }
+
  tokenize:
     /* remove initial quoting character and calculate raw length */
     *quotes = 0;
