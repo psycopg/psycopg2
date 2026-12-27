@@ -191,7 +191,7 @@ class TypesBasicTests(ConnectingTestCase):
 
     def testArrayMalformed(self):
         curs = self.conn.cursor()
-        ss = ['', '{', '{}}', '{' * 20 + '}' * 20]
+        ss = ['', '{', '{}}', '{' * 20 + '}' * 20, '{"0', '{"a}', '{a,"}']
         for s in ss:
             self.assertRaises(psycopg2.DataError,
                 psycopg2.extensions.STRINGARRAY, s.encode('utf8'), curs)
