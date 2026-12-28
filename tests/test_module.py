@@ -360,6 +360,28 @@ class TestVersionDiscovery(unittest.TestCase):
             self.assertTrue(psycopg2.__libpq_version__ < 90100)
 
 
+class DecimalErrorTestCase(unittest.TestCase):
+    def test_bool_error(self):
+        from psycopg2._psycopg import Decimal
+
+        class BoolBoom:
+            def __bool__(self):
+                raise RuntimeError("boolboom")
+
+        class FakeDec:
+            def _isnan(self):
+                return BoolBoom()
+
+            def _isinfinity(self):
+                return BoolBoom()
+
+        with self.assertRaisesRegex(RuntimeError, "boolboom"):
+            Decimal(FakeDec()).getquoted()
+
+        with self.assertRaisesRegex(RuntimeError, "boolboom"):
+            str(Decimal(FakeDec()))
+
+
 def test_suite():
     return unittest.TestLoader().loadTestsFromName(__name__)
 

@@ -178,6 +178,7 @@ notify_hash(notifyObject *self)
 
     /* if self == a tuple, then their hashes are the same. */
     int has_payload = PyObject_IsTrue(self->payload);
+    if (has_payload < 0) { goto exit; }
     if (!(tself = notify_astuple(self, has_payload))) { goto exit; }
     rv = PyObject_Hash(tself);
 

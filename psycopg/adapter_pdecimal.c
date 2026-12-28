@@ -40,6 +40,8 @@ static PyObject *
 pdecimal_getquoted(pdecimalObject *self, PyObject *args)
 {
     PyObject *check, *res = NULL;
+    int is_nan;
+
     check = PyObject_CallMethod(self->wrapped, "is_finite", NULL);
     if (check == Py_True) {
         if (!(res = PyObject_Str(self->wrapped))) {
@@ -59,7 +61,11 @@ pdecimal_getquoted(pdecimalObject *self, PyObject *args)
     if (!(check = PyObject_CallMethod(self->wrapped, "_isnan", NULL))) {
         goto end;
     }
-    if (PyObject_IsTrue(check)) {
+    is_nan = PyObject_IsTrue(check);
+    if (is_nan < 0) {
+        goto end;
+    }
+    if (is_nan) {
         res = Bytes_FromString("'NaN'::numeric");
         goto end;
     }
@@ -68,7 +74,11 @@ pdecimal_getquoted(pdecimalObject *self, PyObject *args)
     if (!(check = PyObject_CallMethod(self->wrapped, "_isinfinity", NULL))) {
         goto end;
     }
-    if (PyObject_IsTrue(check)) {
+    is_nan = PyObject_IsTrue(check);
+    if (is_nan < 0) {
+        goto end;
+    }
+    if (is_nan) {
         res = Bytes_FromString("'NaN'::numeric");
         goto end;
     }
