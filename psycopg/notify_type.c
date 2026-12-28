@@ -77,7 +77,9 @@ notify_init(notifyObject *self, PyObject *args, PyObject *kwargs)
     }
 
     if (!payload) {
-        payload = Text_FromUTF8("");
+        if (!(payload = Text_FromUTF8(""))) {
+            return -1;
+        }
     }
 
     Py_INCREF(pid);

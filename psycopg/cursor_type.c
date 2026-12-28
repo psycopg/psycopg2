@@ -208,22 +208,24 @@ _mogrify(PyObject *var, PyObject *fmt, cursorObject *curs, PyObject **new)
                     if (value == Py_None) {
                         Py_INCREF(psyco_null);
                         t = psyco_null;
-                        PyDict_SetItem(n, key, t);
-                        /* t is a new object, refcnt = 1, key is at 2 */
                     }
                     else {
                         t = microprotocol_getquoted(value, curs->conn);
-                        if (t != NULL) {
-                            PyDict_SetItem(n, key, t);
-                            /* both key and t refcnt +1, key is at 2 now */
-                        }
-                        else {
+                        if (t == NULL) {
                             /* no adapter found, raise a BIG exception */
                             Py_DECREF(key);
                             Py_DECREF(value);
                             Py_DECREF(n);
                             return -1;
                         }
+                    }
+
+                    if (PyDict_SetItem(n, key, t) < 0) {
+                        Py_DECREF(t);
+                        Py_DECREF(key);
+                        Py_DECREF(value);
+                        Py_DECREF(n);
+                        return -1;
                     }
 
                     Py_XDECREF(t); /* t dies here */
@@ -297,8 +299,11 @@ _mogrify(PyObject *var, PyObject *fmt, cursorObject *curs, PyObject **new)
         }
     }
 
-    if (force && n == NULL)
-        n = PyTuple_New(0);
+    if (force && n == NULL) {
+        if (!(n = PyTuple_New(0))) {
+            return -1;
+        }
+    }
     *new = n;
 
     return 0;
@@ -339,22 +344,26 @@ _psyco_curs_merge_query_args(cursorObject *self,
             Dprintf("curs_execute: TypeError exception caught");
             PyErr_NormalizeException(&err, &arg, &trace);
 
-            if (PyObject_HasAttrString(arg, "args")) {
+            if (PyObject_HasAttrString(arg, "args") > 0) {
                 PyObject *args = PyObject_GetAttrString(arg, "args");
-                PyObject *str = PySequence_GetItem(args, 0);
-                const char *s = PyUnicode_AsUTF8(str);
+                if (args) {
+                    PyObject *str = PySequence_GetItem(args, 0);
+                    if (str) {
+                        const char *s = PyUnicode_AsUTF8(str);
+                        if (s) {
+                            Dprintf("curs_execute:     -> %s", s);
 
-                Dprintf("curs_execute:     -> %s", s);
-
-                if (!strcmp(s, "not enough arguments for format string")
-                  || !strcmp(s, "not all arguments converted")) {
-                    Dprintf("curs_execute:     -> got a match");
-                    psyco_set_error(ProgrammingError, self, s);
-                    pe = 1;
+                            if (!strcmp(s, "not enough arguments for format string")
+                              || !strcmp(s, "not all arguments converted")) {
+                                Dprintf("curs_execute:     -> got a match");
+                                psyco_set_error(ProgrammingError, self, s);
+                                pe = 1;
+                            }
+                        }
+                        Py_DECREF(str);
+                    }
+                    Py_DECREF(args);
                 }
-
-                Py_DECREF(args);
-                Py_DECREF(str);
             }
         }
 
