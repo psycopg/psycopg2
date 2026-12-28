@@ -273,6 +273,16 @@ conn.close()
             hash(Notify(10, 'foo')))
 
 
+class NotifyHashErrorTestCase(unittest.TestCase):
+    def test_bool_error(self):
+        class BoolBoom:
+            def __bool__(self):
+                raise RuntimeError("boolboom")
+
+        with self.assertRaisesRegex(RuntimeError, "boolboom"):
+            hash(Notify(1, "chan", BoolBoom()))
+
+
 def test_suite():
     return unittest.TestLoader().loadTestsFromName(__name__)
 

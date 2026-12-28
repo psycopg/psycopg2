@@ -114,8 +114,19 @@ curs_validate_sql_basic(cursorObject *self, PyObject *sql)
     PyObject *rv = NULL;
     PyObject *comp = NULL;
     int iscomp;
+    int sql_true;
 
-    if (!sql || !PyObject_IsTrue(sql)) {
+    if (!sql) {
+        psyco_set_error(ProgrammingError, self,
+                         "can't execute an empty query");
+        goto exit;
+    }
+
+    sql_true = PyObject_IsTrue(sql);
+    if (sql_true < 0) {
+        goto exit;
+    }
+    if (!sql_true) {
         psyco_set_error(ProgrammingError, self,
                          "can't execute an empty query");
         goto exit;
