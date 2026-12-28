@@ -1954,13 +1954,16 @@ cursor_setup(cursorObject *self, connectionObject *conn, const char *name)
         /* The datetime api doesn't seem to have a constructor to make a
          * datetime.timezone, so use the Python interface. */
         PyObject *m = NULL;
-        if ((m = PyImport_ImportModule("datetime"))) {
-            self->tzinfo_factory = PyObject_GetAttrString(m, "timezone");
-            Py_DECREF(m);
-        }
-        if (!self->tzinfo_factory) {
+
+        Py_CLEAR(self->tzinfo_factory);
+        if (!(m = PyImport_ImportModule("datetime"))) {
             return -1;
         }
+        if (!(self->tzinfo_factory = PyObject_GetAttrString(m, "timezone"))) {
+            Py_DECREF(m);
+            return -1;
+        }
+        Py_DECREF(m);
     }
 
     Dprintf("cursor_setup: good cursor object at %p, refcnt = "
