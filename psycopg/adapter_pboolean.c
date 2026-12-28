@@ -38,7 +38,12 @@
 static PyObject *
 pboolean_getquoted(pbooleanObject *self, PyObject *args)
 {
-    if (PyObject_IsTrue(self->wrapped)) {
+    int res = PyObject_IsTrue(self->wrapped);
+
+    if (res < 0) {
+        return NULL;
+    }
+    if (res) {
         return Bytes_FromString("true");
     }
     else {
