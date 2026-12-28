@@ -486,6 +486,18 @@ class ByteaParserTest(unittest.TestCase):
         self.assertEqual(rv, tgt)
 
 
+class BooleanErrorTestCase(unittest.TestCase):
+    def test_bool_error(self):
+        from psycopg2.extensions import Boolean
+
+        class BoolBoom:
+            def __bool__(self):
+                raise RuntimeError("boolboom")
+
+        with self.assertRaisesRegex(RuntimeError, "boolboom"):
+            Boolean(BoolBoom()).getquoted()
+
+
 def test_suite():
     return unittest.TestLoader().loadTestsFromName(__name__)
 
