@@ -227,10 +227,10 @@ typecast_init(PyObject *module)
 
     /* create type dictionary and put it in module namespace */
     if (!(psyco_types = PyDict_New())) { goto exit; }
-    PyDict_SetItemString(dict, "string_types", psyco_types);
+    if (PyDict_SetItemString(dict, "string_types", psyco_types) < 0) { goto exit; }
 
     if (!(psyco_binary_types = PyDict_New())) { goto exit; }
-    PyDict_SetItemString(dict, "binary_types", psyco_binary_types);
+    if (PyDict_SetItemString(dict, "binary_types", psyco_binary_types) < 0) { goto exit; }
 
     /* insert the cast types into the 'types' dictionary and register them in
        the module dictionary */
@@ -239,7 +239,7 @@ typecast_init(PyObject *module)
         if (t == NULL) { goto exit; }
         if (typecast_add((PyObject *)t, NULL, 0) < 0) { goto exit; }
 
-        PyDict_SetItem(dict, t->name, (PyObject *)t);
+        if (PyDict_SetItem(dict, t->name, (PyObject *)t) < 0) { goto exit; }
 
         /* export binary object */
         if (typecast_builtins[i].values == typecast_BINARY_types) {
@@ -258,7 +258,7 @@ typecast_init(PyObject *module)
     for (i = 0; typecast_pydatetime[i].name != NULL; i++) {
         t = (typecastObject *)typecast_from_c(&(typecast_pydatetime[i]), dict);
         if (t == NULL) { goto exit; }
-        PyDict_SetItem(dict, t->name, (PyObject *)t);
+        if (PyDict_SetItem(dict, t->name, (PyObject *)t) < 0) { goto exit; }
         Py_DECREF((PyObject *)t);
         t = NULL;
     }
@@ -285,7 +285,9 @@ typecast_add(PyObject *obj, PyObject *dict, int binary)
     len = PyTuple_Size(type->values);
     for (i = 0; i < len; i++) {
         val = PyTuple_GetItem(type->values, i);
-        PyDict_SetItem(dict, val, obj);
+        if (PyDict_SetItem(dict, val, obj) < 0) {
+            return -1;
+        }
     }
 
     return 0;
@@ -310,6 +312,9 @@ typecast_cmp(PyObject *obj1, PyObject* obj2)
     }
     else {
         number = PyNumber_Int(obj2);
+        if (number == NULL) {
+            return -1;
+        }
     }
 
     Dprintf("typecast_cmp: other = %p, number = %p", other, number);
@@ -540,6 +545,7 @@ PyObject *
 typecast_from_c(typecastObject_initlist *type, PyObject *dict)
 {
     PyObject *name = NULL, *values = NULL, *base = NULL;
+    PyObject *value = NULL;
     typecastObject *obj = NULL;
     Py_ssize_t i, len = 0;
 
@@ -562,7 +568,11 @@ typecast_from_c(typecastObject_initlist *type, PyObject *dict)
     if (!values) goto end;
 
     for (i = 0; i < len ; i++) {
-        PyTuple_SET_ITEM(values, i, PyInt_FromLong(type->values[i]));
+        value = PyInt_FromLong(type->values[i]);
+        if (!value) {
+            goto end;
+        }
+        PyTuple_SET_ITEM(values, i, value);
     }
 
     obj = (typecastObject *)typecast_new(name, values, NULL, base);
