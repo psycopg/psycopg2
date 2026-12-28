@@ -709,6 +709,14 @@ class NamedCursorTests(ConnectingTestCase):
         self.assertEqual(cur.fetchone(), (9,))
 
 
+class ListInitErrorTestCase(unittest.TestCase):
+    def test_non_list_init(self):
+        from psycopg2._psycopg import List
+
+        with self.assertRaises(TypeError):
+            List(object())
+
+
 def test_suite():
     return unittest.TestLoader().loadTestsFromName(__name__)
 

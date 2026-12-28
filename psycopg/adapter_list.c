@@ -236,8 +236,10 @@ list_setup(listObject *self, PyObject *obj)
         self, Py_REFCNT(self)
       );
 
-    if (!PyList_Check(obj))
+    if (!PyList_Check(obj)) {
+        PyErr_SetString(PyExc_TypeError, "argument 1 must be list");
         return -1;
+    }
 
     self->connection = NULL;
     Py_INCREF(obj);
